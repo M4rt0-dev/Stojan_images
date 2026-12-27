@@ -1,0 +1,14 @@
+.book-nav,.character-menu{display:flex;align-items:center}
+.book-nav{gap:clamp(10px,1.35vw,22px)}
+.character-menu{font:600 14px/1 var(--sans);color:var(--gold);min-height:42px;padding-right:2px;gap:4px;white-space:nowrap;border-radius:4px}
+.character-menu .icon{width:18px;height:18px;stroke-width:2}
+.character-menu:hover{color:#fff3dc}
+.book-nav:before{content:"";order:1;width:1px;height:25px;background:#d6b67852}
+.book-nav .brand{order:2}
+@media(max-width:1020px){.book-nav{gap:12px}.book-nav .brand{font-size:0;gap:0}.book-nav .brand .icon{width:30px;height:30px}}
+@media(max-width:735px){.single header,header{margin-inline:14px}.book-nav{gap:7px}.character-menu{font-size:13px}}
+@media(max-width:565px){.book-nav:before{display:none}.book-nav{gap:5px}.character-menu{font-size:12px;gap:0}.book-nav .brand .icon{width:25px;height:25px}.book-nav .brand{min-width:32px}}
+@media(max-width:485px){.single header,header{margin-inline:9px}#toc{width:38px;height:38px;padding:0;gap:0;font-size:0}#toc .icon{width:18px;height:18px}.book-nav{gap:4px}}
+@media(max-width:394px){.book-nav{gap:2px}.character-menu{padding:0;font-size:11.5px}.character-menu .icon{width:14px}#toc{width:35px;height:35px}}
+@media(max-width:365px){#screen{display:none}.book-nav .brand .icon{width:22px;height:22px}#upload{padding-inline:7px}#manage,#toc{width:33px;height:33px}}
+@media(max-width:320px){.single header,header{margin-inline:5px}#upload .icon{display:none}}

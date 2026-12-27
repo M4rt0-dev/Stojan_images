@@ -10,6 +10,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2315202b'/%3E%3Cpath d='M20 3a13 13 0 1 0 9 18A12 12 0 0 1 20 3M23 6l1.5 4L29 12l-4.5 1L23 18l-1-5-5-1 5-2Z' fill='%23dfbb75'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="../album.css">
 <link rel="stylesheet" href="../editor.css?v=3">
+<link rel="stylesheet" href="../coleccion/menu.css?v=1">
 <script defer src="../config.js?v=2"></script>
 <script defer src="catalogo.js"></script>
 <script defer src="../coleccion/almacen.js?v=3"></script>
@@ -47,11 +48,14 @@
 <div class="universe" aria-hidden="true"><canvas id="sky"></canvas></div>
 <div class="app">
 <header>
+<div class="book-nav">
+<a href="../" class="character-menu" aria-label="Volver al menú de personajes" title="Volver al menú de personajes"><svg class="icon" aria-hidden="true"><use href="#i-prev"/></svg><span>Personajes</span></a>
 <button id="home" class="brand" title="Volver a la portada" aria-label="Álbum ilustrado, ir a la portada"><svg class="icon"><use href="#i-book"/></svg>Álbum ilustrado</button>
+</div>
 <nav aria-label="Herramientas">
 <button id="upload" class="action primary" aria-haspopup="dialog"><svg class="icon"><use href="#i-addpic"/></svg>Subir fotos</button>
 <button id="manage" class="action" aria-label="Categorías" title="Organizar categorías" aria-haspopup="dialog"><svg class="icon"><use href="#i-album"/></svg><span>Categorías</span></button>
-<button id="toc" class="action" aria-haspopup="dialog"><svg class="icon"><use href="#i-grid"/></svg>Índice</button>
+<button id="toc" class="action" aria-label="Índice" title="Índice" aria-haspopup="dialog"><svg class="icon"><use href="#i-grid"/></svg>Índice</button>
 <button id="screen" class="square" title="Pantalla completa (F)" aria-label="Pantalla completa"><svg class="icon"><use href="#i-full"/></svg></button>
 </nav>
 </header>
