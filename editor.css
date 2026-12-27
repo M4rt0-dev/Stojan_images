@@ -117,3 +117,13 @@
 #editor{height:fit-content}
 #editor label{grid-template-columns:minmax(0,1fr)}
 @media(max-width:410px){.single header{margin-inline:9px}}
+
+#editor .login-hint{margin:0;padding:13px 15px;border:1px solid #deb97354;border-radius:12px;background:#d9af6010;color:#ebdaca;line-height:1.55;font-size:13px}
+#editor #mailHint{margin:12px 0 16px}
+#editor .login-hint strong{display:block;color:#ffda92;font-size:15px;margin-bottom:4px}
+#editor .login-hint ol{padding-left:20px;margin:6px 0 9px}
+#editor .login-hint li+li{margin-top:5px}
+#editor .login-hint li::marker{font-weight:700;color:var(--gold)}
+.mail-actions{display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap}
+.mail-actions .minor:disabled{opacity:.7;text-decoration:none}
+#editor #connect{margin-bottom:4px}

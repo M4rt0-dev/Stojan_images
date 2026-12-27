@@ -58,8 +58,21 @@ const Almacen = (()=>{
   let data;
   try{data=JSON.parse(text)}catch{data=null}
   if(!response.ok){
-   if(response.status===429)throw new Error('Espera unos minutos antes de solicitar otro correo.');
-   if(path==='/auth/v1/verify')throw new Error('El enlace o código ya se usó, caducó o es incorrecto. Solicita otro correo.');
+   if(response.status===429){
+    if(path==='/auth/v1/verify')throw new Error('Demasiados intentos. Espera unos minutos antes de verificar el acceso de nuevo.');
+    if(path==='/auth/v1/otp')throw new Error('Supabase ha limitado los envíos. Usa el último correo si sigue sin abrir o espera antes de pedir otro.');
+    throw new Error('Demasiadas solicitudes. Vuelve a intentarlo en unos minutos.');
+   }
+   if(path==='/auth/v1/verify'){
+    if(data?.error_code==='otp_expired'){
+     const msg=body?.token_hash
+       ?'El enlace ya no sirve. Si pulsaste «Sign in», el acceso se gastó al abrirlo. Pide otro correo y copia el enlace nuevo sin abrirlo.'
+       :'El código ha caducado o ya se usó. Prueba el del último correo o pide otro.';
+     throw new Error(msg);
+    }
+    if(response.status>=500)throw new Error('Supabase no ha podido verificar el acceso. Vuelve a intentarlo más tarde.');
+    throw new Error('No se pudo verificar el acceso. Comprueba el correo y usa el enlace completo o el código más reciente.');
+   }
    if(path==='/auth/v1/otp')throw new Error('No se pudo enviar el correo. Revisa la cuenta de edición y el servicio de correo de Supabase.');
    if(response.status===401||response.status===403)throw new Error('Acceso denegado. Revisa tu sesión y la configuración de permisos.');
    if(path.startsWith('/storage/'))throw new Error('No se pudo subir el archivo. Comprueba su tamaño y los permisos de Storage.');
@@ -86,6 +99,9 @@ const Almacen = (()=>{
   const invalid=new Error('Pega el enlace completo de «Sign in» del correo para este álbum o escribe el código numérico.');
   let link;
   try{link=new URL(raw)}catch{throw invalid}
+  if(link.hostname==='localhost'||link.hostname==='127.0.0.1'||link.hash.includes('access_token=')){
+   throw new Error('Esa dirección aparece después de abrir el enlace. Pide otro correo y copia la dirección de «Sign in» sin abrirla.');
+  }
   if(!ok||link.origin!==url||link.username||link.password||link.pathname!=='/auth/v1/verify'||link.hash)throw invalid;
   const tokens=link.searchParams.getAll('token'),types=link.searchParams.getAll('type');
   if(types.length!==1||!['magiclink','email'].includes(types[0])||tokens.length!==1||

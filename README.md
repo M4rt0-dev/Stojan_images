@@ -8,7 +8,7 @@ Abre [Stojan Vhallar](https://m4rt0-dev.github.io/Stojan_images/) y pulsa **Subi
 
 - Si el mensaje incluye **Sign in**, haz clic derecho en el botón o mantenlo pulsado en el móvil y selecciona **Copiar dirección del enlace**. Pégala en el campo del álbum y pulsa **Entrar**. Deja el enlace sin abrir.
 - Si llega un código numérico, escríbelo en el mismo campo.
-- El enlace y el código son de un solo uso. Pégalos únicamente en el formulario de tu álbum y nunca los compartas.
+- El enlace y el código son de un solo uso. Pégalos únicamente en el formulario de tu álbum y nunca los compartas. Si ya abriste el enlace, pulsa **Pedir otro correo** y copia el nuevo sin abrirlo. Si cerraste el formulario antes de usarlo, escribe tu correo y pulsa **Ya tengo el enlace o el código** para continuar sin volver a enviarlo.
 - El proyecto publicado ya está configurado. Los apartados 1 y 2 explican cómo instalar otra copia con un proyecto propio.
 
 ## Qué se guarda y dónde

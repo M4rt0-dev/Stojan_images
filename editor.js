@@ -78,7 +78,7 @@ async function openEditor(which='upload',key,id){
  $('mode').textContent='Abriendo el álbum…';
  $('quickForm').hidden=true;$('newCat').setAttribute('aria-expanded','false');
  $('quickName').value=$('catName').value=$('search').value=$('code').value='';
- $('source').value='*';$('mailForm').hidden=false;$('codeForm').hidden=true;
+ $('source').value='*';loginStep(false);
  editor.showModal();
  await task(async()=>{
   await loadAlbum(true);
@@ -91,7 +91,7 @@ function clearQueue(){
  qfiles.length=0;$('queue').replaceChildren();$('files').value='';
 }
 function finish(){
- clearQueue();picked.clear();$('picker').replaceChildren();$('code').value='';editor.close();
+ clearInterval(retryTimer);clearQueue();picked.clear();$('picker').replaceChildren();$('code').value='';editor.close();
 }
 editor.oncancel=e=>{e.preventDefault();if(!busy)finish()};
 $('leaveEditor').onclick=()=>{if(!busy)finish()};
@@ -115,18 +115,47 @@ $('newCat').onclick=()=>{
  const form=$('quickForm');form.hidden=!form.hidden;
  $('newCat').setAttribute('aria-expanded',String(!form.hidden));if(!form.hidden)$('quickName').focus();
 };
-$('mailForm').onsubmit=e=>{
- e.preventDefault();task(async()=>{
-  email=$('mail').value.trim();message('Enviando el correo de acceso…');await Almacen.send(email);
-  $('mailForm').hidden=true;$('codeForm').hidden=false;
-  message('Revisa la bandeja de entrada de '+email+'.');
+let lastRecipient='',retryAt=0,retryTimer;
+function updateRetry(){
+ const destination=$('mail').value.trim().toLowerCase();
+ const seconds=destination===lastRecipient?Math.max(0,Math.ceil((retryAt-Date.now())/1000)):0;
+ $('sendAccess').disabled=$('resend').disabled=seconds>0;
+ $('sendAccess').textContent=seconds?'Nuevo correo en '+seconds+' s':'Enviar correo de acceso';
+ $('resend').textContent=seconds?'Reenviar en '+seconds+' s':'Pedir otro correo';
+ if(Date.now()>=retryAt)clearInterval(retryTimer);
+}
+function loginStep(hasMail){
+ $('mailForm').hidden=$('mailHint').hidden=hasMail;
+ $('codeForm').hidden=!hasMail;
+ $('code').value='';
+ $('edBody').scrollTop=0;
+ clearInterval(retryTimer);updateRetry();
+ if(Date.now()<retryAt)retryTimer=setInterval(updateRetry,1000);
+}
+function sendLogin(){
+ if(busy||!$('mail').reportValidity())return;
+ updateRetry();if($('sendAccess').disabled)return;
+ return task(async()=>{
+  email=$('mail').value.trim();
+  message('Enviando el correo de acceso…');
+  await Almacen.send(email);
+  lastRecipient=email.toLowerCase();retryAt=Date.now()+60000;
+  loginStep(true);
+  message('Correo enviado a '+email+'. Usa solo el más reciente.');
  });
+}
+$('mail').oninput=updateRetry;
+$('mailForm').onsubmit=e=>{e.preventDefault();return sendLogin()};
+$('resend').onclick=sendLogin;
+$('useExisting').onclick=()=>{
+ if(!$('mail').reportValidity())return;
+ email=$('mail').value.trim();loginStep(true);message();$('code').focus();
 };
-$('another').onclick=()=>{$('mailForm').hidden=false;$('codeForm').hidden=true;$('code').value='';message()};
+$('another').onclick=()=>{loginStep(false);message();$('mail').focus()};
 $('codeForm').onsubmit=e=>{
  e.preventDefault();task(async()=>{
   const value=$('code').value.trim();$('code').value='';
-  message('Comprobando el acceso…');await Almacen.verify(email,value);
+  message('Comprobando el acceso…');await Almacen.verify(email,value);clearInterval(retryTimer);
   await loadAlbum(true);showWorkspace();
  });
 };
