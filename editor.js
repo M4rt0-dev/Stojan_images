@@ -117,15 +117,16 @@ $('newCat').onclick=()=>{
 };
 $('mailForm').onsubmit=e=>{
  e.preventDefault();task(async()=>{
-  email=$('mail').value.trim();message('Enviando el código…');await Almacen.send(email);
+  email=$('mail').value.trim();message('Enviando el correo de acceso…');await Almacen.send(email);
   $('mailForm').hidden=true;$('codeForm').hidden=false;
-  message('Escribe el código recibido en '+email+'.');
+  message('Revisa la bandeja de entrada de '+email+'.');
  });
 };
 $('another').onclick=()=>{$('mailForm').hidden=false;$('codeForm').hidden=true;$('code').value='';message()};
 $('codeForm').onsubmit=e=>{
  e.preventDefault();task(async()=>{
-  await Almacen.verify(email,$('code').value.trim());$('code').value='';
+  const value=$('code').value.trim();$('code').value='';
+  message('Comprobando el acceso…');await Almacen.verify(email,value);
   await loadAlbum(true);showWorkspace();
  });
 };

@@ -2,6 +2,15 @@
 
 El libro incluye 182 ilustraciones. Se publica sin instalar dependencias ni compilar código. Los botones **Subir fotos** y **Categorías** están en la parte superior. En pantallas pequeñas, busca el icono de carpeta con un signo **+**.
 
+## Acceso al libro publicado
+
+Abre [Stojan Vhallar](https://m4rt0-dev.github.io/Stojan_images/) y pulsa **Subir fotos**. Introduce el correo del editor y pulsa **Enviar correo de acceso**.
+
+- Si el mensaje incluye **Sign in**, haz clic derecho en el botón o mantenlo pulsado en el móvil y selecciona **Copiar dirección del enlace**. Pégala en el campo del álbum y pulsa **Entrar**. Deja el enlace sin abrir.
+- Si llega un código numérico, escríbelo en el mismo campo.
+- El enlace y el código son de un solo uso. Pégalos únicamente en el formulario de tu álbum y nunca los compartas.
+- El proyecto publicado ya está configurado. Los apartados 1 y 2 explican cómo instalar otra copia con un proyecto propio.
+
 ## Qué se guarda y dónde
 
 | Configuración | Quién ve las novedades | Dónde se guardan |
@@ -16,7 +25,7 @@ El libro incluye 182 ilustraciones. Se publica sin instalar dependencias ni comp
 1. Crea un proyecto nuevo y exclusivo para el álbum en [Supabase](https://supabase.com/dashboard). Mantén habilitada la Data API con el esquema `public`.
 2. En **Authentication → Users → Add user → Create new user**, crea tu usuario con el mismo correo que utilizas en el panel de Supabase. Marca **Auto Confirm User**. Si pide contraseña, usa una única y guárdala fuera del repositorio. Comprueba que solo hay un usuario confirmado en esta lista.
 3. En **Authentication**, deja activo el acceso por correo y desactiva **Allow new users to sign up**. El libro solo necesita tu cuenta ya creada.
-4. En **Authentication → Emails → Templates**, abre **Magic link** o **Magic link or OTP**. Sustituye el cuerpo por este fragmento y guarda. Haz lo mismo en **Confirm sign up** si aparece. Así recibirás un código que podrás escribir en el libro.
+4. Para recibir un código numérico en lugar del enlace predeterminado, en **Authentication → Emails → Templates**, abre **Magic link** o **Magic link or OTP**. Sustituye el cuerpo por este fragmento y guarda. Haz lo mismo en **Confirm sign up** si aparece. Así recibirás un código que podrás escribir en el libro.
 
    ```html
    <h2>Álbum de Stojan</h2>
@@ -49,7 +58,7 @@ Si ya publicaste en modo local, puedes editar después los dos campos de `config
 
 ## 3. Añade fotos y categorías
 
-- **Subir fotos** abre el editor. En modo compartido, introduce tu correo, pulsa **Enviar código** y escribe el código recibido. La sesión de edición dura mientras esté abierta la página. Puedes cerrarla en el editor.
+- **Subir fotos** abre el editor. En modo compartido, introduce tu correo, pulsa **Enviar correo de acceso** y pega el enlace de «Sign in» sin abrirlo o escribe el código recibido. La sesión de edición dura mientras esté abierta la página. Puedes cerrarla en el editor.
 - En **Añadir a**, selecciona una categoría existente o pulsa **+ Nueva**. En **Elegir fotos**, selecciona uno o varios archivos. También puedes arrastrarlos. Se admiten JPG, PNG, GIF y WebP de hasta 10 MB por archivo. Puedes modificar los títulos y quitar archivos de la selección.
 - Pulsa **Publicar en el libro** o, en modo local, **Guardar en el libro**. El libro se abrirá por la primera foto añadida. En otro dispositivo, abre o recarga la web para ver los cambios.
 - Para organizar imágenes existentes, abre **Categorías**, busca el destino y pulsa **Del libro**. Filtra por origen, busca por título, marca las fotos y pulsa **Añadir a la categoría**. Una misma foto puede aparecer en varios capítulos sin duplicar el archivo. También puedes abrir la foto en grande y pulsar la carpeta con **+**.
@@ -60,7 +69,7 @@ Si ya publicaste en modo local, puedes editar después los dos campos de `config
 
 1. Crea una categoría y sube una foto. Recarga la página y entra en esa categoría desde el índice.
 2. En **Del libro**, añade una ilustración antigua a la misma categoría y comprueba que siga apareciendo en su capítulo inicial.
-3. Si configuraste Supabase, abre el enlace del sitio en una ventana privada. Comprueba que se ven las dos fotos y que la edición pide un código.
+3. Si configuraste Supabase, abre el enlace del sitio en una ventana privada. Comprueba que se ven las dos fotos y que la edición exige verificar el correo.
 
 Para probar el sitio en tu ordenador antes de publicarlo, puedes abrir `index.html`. Si el navegador limita el almacenamiento de archivos locales, abre una terminal en la carpeta descomprimida, ejecuta `python -m http.server 8000 --bind 127.0.0.1` y entra en [http://127.0.0.1:8000/](http://127.0.0.1:8000/). En Windows también puedes usar `py -m http.server 8000 --bind 127.0.0.1`.
 
@@ -69,7 +78,7 @@ Para probar el sitio en tu ordenador antes de publicarlo, puedes abrir `index.ht
 | Síntoma | Qué revisar |
 | --- | --- |
 | La página muestra **Modo local** | Verifica que los dos valores de `config.js` están guardados en la rama publicada. Recarga después del despliegue. |
-| No llega el código | Comprueba spam, la plantilla y el usuario confirmado. El servicio de correo predeterminado de Supabase limita los envíos a miembros del equipo del proyecto y aplica límites de frecuencia. Para otras direcciones o uso habitual, configura SMTP propio. |
+| No llega el correo | Comprueba spam, la plantilla y el usuario confirmado. El servicio de correo predeterminado de Supabase limita los envíos a miembros del equipo del proyecto y aplica límites de frecuencia. Para otras direcciones o uso habitual, configura SMTP propio. |
 | La web dice que no encuentra el álbum | Revisa la URL, la clave publicable, la Data API y el resultado de ejecutar `supabase.sql` en el mismo proyecto. |
 | Faltan ilustraciones originales | Comprueba la carpeta `datos`, respetando los nombres y las minúsculas. |
 | Las fotos nuevas no se guardan | Comprueba la cuota, los límites del proyecto y la conexión. Un fallo en la nube no redirige el guardado al navegador. |

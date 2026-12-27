@@ -58,9 +58,9 @@ const Almacen = (()=>{
   let data;
   try{data=JSON.parse(text)}catch{data=null}
   if(!response.ok){
-   if(response.status===429)throw new Error('Espera unos minutos antes de pedir otro código.');
-   if(path==='/auth/v1/verify')throw new Error('Código incorrecto o caducado. Pide otro código.');
-   if(path==='/auth/v1/otp')throw new Error('No se pudo enviar el código. Revisa la cuenta de edición y el servicio de correo de Supabase.');
+   if(response.status===429)throw new Error('Espera unos minutos antes de solicitar otro correo.');
+   if(path==='/auth/v1/verify')throw new Error('El enlace o código ya se usó, caducó o es incorrecto. Solicita otro correo.');
+   if(path==='/auth/v1/otp')throw new Error('No se pudo enviar el correo. Revisa la cuenta de edición y el servicio de correo de Supabase.');
    if(response.status===401||response.status===403)throw new Error('Acceso denegado. Revisa tu sesión y la configuración de permisos.');
    if(path.startsWith('/storage/'))throw new Error('No se pudo subir el archivo. Comprueba su tamaño y los permisos de Storage.');
    throw new Error('Supabase ha devuelto un error ('+response.status+'). Revisa config.js y supabase.sql.');
@@ -79,11 +79,31 @@ const Almacen = (()=>{
    .finally(()=>{refreshing=null});
   return refreshing;
  }
- async function verify(email,code){
-  const s=await auth('verify',{email,token:code,type:'email'});
-  if(!s?.access_token||await request('/rest/v1/rpc/stojan_is_editor',{method:'POST',token:s.access_token,body:{}})!==true)
-   throw new Error('Esta cuenta no puede editar el álbum.');
-  session=s;
+ // Se acepta el enlace oficial sin navegar a su destino ni enviar datos a otros dominios.
+ function verificationBody(email,value){
+  const raw=value.trim();
+  if(/^[0-9]{6,12}$/.test(raw))return {email,token:raw,type:'email'};
+  const invalid=new Error('Pega el enlace completo de «Sign in» del correo para este álbum o escribe el código numérico.');
+  let link;
+  try{link=new URL(raw)}catch{throw invalid}
+  if(!ok||link.origin!==url||link.username||link.password||link.pathname!=='/auth/v1/verify'||link.hash)throw invalid;
+  const tokens=link.searchParams.getAll('token'),types=link.searchParams.getAll('type');
+  if(types.length!==1||!['magiclink','email'].includes(types[0])||tokens.length!==1||
+    !/^[a-zA-Z0-9_-]{20,300}$/.test(tokens[0]))throw invalid;
+  return {token_hash:tokens[0],type:'email'};
+ }
+ async function verify(email,value){
+  const s=await auth('verify',verificationBody(email,value));
+  if(!s?.access_token)throw new Error('No se pudo iniciar sesión. Solicita otro correo.');
+  try{
+   if(s.user?.email?.toLowerCase()!==email.trim().toLowerCase()||
+     await request('/rest/v1/rpc/stojan_is_editor',{method:'POST',token:s.access_token,body:{}})!==true)
+    throw new Error('Comprueba que has usado el correo y el enlace del propietario del álbum.');
+   session=s;
+  }catch(e){
+   try{await request('/auth/v1/logout?scope=local',{method:'POST',token:s.access_token})}catch{}
+   throw e;
+  }
  }
  async function logout(){
   const s=session;session=null;
