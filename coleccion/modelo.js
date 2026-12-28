@@ -26,7 +26,13 @@ const Album=(()=>{
   const {revision,doc}=state;
   const fail=()=>{throw new Error('El catálogo guardado no es válido. Revisa los datos antes de editar.')};
   if(!Number.isSafeInteger(revision)||revision<0||!doc||!Array.isArray(doc.cats)||!Array.isArray(doc.photos)||!doc.links||Array.isArray(doc.links)||typeof doc.links!=='object')fail();
-  const ids=new Set(collection.all.map(String)), cats=new Set(original.slice(1).map(c=>c.id).concat('mine'));
+  const removed=doc.removed??[],pending=doc.pendingDeletes??[];
+  if(!Array.isArray(removed)||new Set(removed).size!==removed.length||
+     removed.some(id=>!Number.isSafeInteger(id)||!Object.hasOwn(collection.item,id)))fail();
+  if(!Array.isArray(pending)||new Set(pending).size!==pending.length||
+     pending.some(f=>typeof f!=='string'||!/^p_[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\.(jpg|png|gif|webp)$/.test(f)))fail();
+  const omitted=new Set(removed);
+  const ids=new Set(collection.all.filter(id=>!omitted.has(id)).map(String)), cats=new Set(original.slice(1).map(c=>c.id).concat('mine'));
   for(const c of doc.cats){
    if(!/^c_[a-f0-9-]{36}$/.test(c.id)||cats.has(c.id)||typeof c.name!=='string'||!clean(c.name)||c.name.length>42)fail();
    cats.add(c.id);
@@ -37,6 +43,7 @@ const Album=(()=>{
     !Number.isSafeInteger(a.w)||!Number.isSafeInteger(a.h)||a.w<1||a.h<1)fail();
    ids.add(a.id);
   }
+  if(pending.some(f=>ids.has(f.split('.')[0])))fail();
   for(const [id,list] of Object.entries(doc.links))
    if(!ids.has(id)||!Array.isArray(list)||list.some(k=>!cats.has(k))||new Set(list).size!==list.length)fail();
   return state;
@@ -55,17 +62,40 @@ const Album=(()=>{
   if(!count)throw new Error('Las fotos que has elegido ya están en esta categoría.');
   return count;
  }
+ // Las referencias se retiran antes de borrar archivos para no dejar fotos rotas.
+ function remove(doc,ids,cloud){
+  const wanted=new Set(ids),uploaded=doc.photos.filter(p=>wanted.has(p.id));
+  const originals=collection.all.filter(id=>wanted.has(id)&&!doc.removed?.includes(id));
+  if(!wanted.size||wanted.size!==uploaded.length+originals.length)
+   throw new Error('Alguna imagen ya no está en este libro. Vuelve a abrir el editor.');
+  doc.photos=doc.photos.filter(p=>!wanted.has(p.id));
+  if(originals.length)doc.removed=[...(doc.removed||[]),...originals];
+  for(const id of wanted)delete doc.links[id];
+  const files=uploaded.map(p=>p.id+'.'+p.ext);
+  if(cloud&&files.length)doc.pendingDeletes=[...(doc.pendingDeletes||[]),...files];
+  return files;
+ }
  function derive(doc){
   const cats=categories(doc), keys=cats.map(c=>c.id), chapters=cats.map(c=>c.name);
-  const item={...collection.item}, all=[...collection.all], pieces=[];
+  const removed=new Set(doc.removed||[]),item={},pieces=[];
+  const originalIds=collection.all.filter(id=>!removed.has(id)),all=[...originalIds];
+  // Si desaparece la primera versión, promocionar la siguiente en la misma página.
+  for(const id of originalIds){
+   const a=collection.item[id],group=a.group.filter(v=>!removed.has(v));
+   item[id]={...a,group,base:group[0],ver:group.indexOf(id)+1};
+  }
+  const spreads=collection.pieces.map(p=>({...p,ids:p.ids.flatMap(base=>{
+   const live=collection.item[base].group.find(id=>!removed.has(id));
+   return live===undefined?[]:[live];
+  })})).filter(p=>p.ids.length);
   for(const a of doc.photos){
    const sec=keys.indexOf(doc.links[a.id]?.[0]||'mine');
    item[a.id]={id:a.id,w:a.w,h:a.h,title:a.title,ext:a.ext,base:a.id,group:[a.id],ver:1,sec};
    all.push(a.id);
   }
   const sections=cats.map(({id:key},c)=>{
-   const native=collection.all.filter(x=>item[x].sec===c);
-   pieces.push(...collection.pieces.filter(p=>p.c===c));
+   const native=originalIds.filter(x=>item[x].sec===c);
+   pieces.push(...spreads.filter(p=>p.c===c));
    const added=all.filter(id=>!native.includes(id)&&(doc.links[id]?.includes(key)||(!doc.links[id]?.length&&item[id].id&&key==='mine')));
    for(const id of added){
     const prev=pieces.at(-1),first=prev?.ids[0];
@@ -77,7 +107,7 @@ const Album=(()=>{
   });
   return {all,item,pieces,chapters,keys,sections};
  }
- return {derive,create,rename,clean,uuid,validate,has,add};
+ return {derive,create,rename,clean,uuid,validate,has,add,remove};
 })();
 
 // Paquetes originales cargados bajo demanda. Solo se ejecutan rutas del catálogo integrado.
@@ -127,5 +157,12 @@ const StojanAssets=(()=>{
   if(!collection.item[id]&&Almacen.cloud){im.src=Almacen.publicURL(item[id]);return}
   uri(id,type).then(u=>{if(im.dataset.photo===stamp)im.src=u}).catch(failed);
  }
- return {register,blob,uri,paint};
+ function release(id){
+  for(const k of [id,'hi'+id,'lo'+id]){
+   const u=cache.get(k);
+   cache.delete(k);
+   if(u)u.then(url=>URL.revokeObjectURL(url)).catch(()=>{});
+  }
+ }
+ return {register,blob,uri,paint,release};
 })();

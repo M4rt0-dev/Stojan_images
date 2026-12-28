@@ -10,7 +10,7 @@ const book=$('book'), index=$('index'), viewer=$('viewer'), area=$('window'),big
 const reduce=matchMedia('(prefers-reduced-motion: reduce)');
 let single=false, pages=[],at=0, focusId=all[0],light=0,enlarged=false, activePage,filter=-1;
 const narrow=()=>window.innerWidth/window.innerHeight<1.035 || innerWidth<510;
-const choice=(id,p)=>p?.extra?id:(selected.get(id)||id);
+const choice=(id,p)=>p?.extra?id:(selected.get(id)??id);
 const titleOf=id=>item[id].title+(item[id].group.length>1?' · Versión '+item[id].ver:'');
 const fileName=id=>collection.book.name+'-'+String(all.indexOf(id)+1).padStart(String(all.length).length,'0')+'-'+item[id].title.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9]+/g,'-').replace(/^-+|-+$/g,'') + '.' + (item[id].ext||'webp');
 let toastTimer;
@@ -20,9 +20,18 @@ function notify(msg){
 }
 function refreshBook(next){
  state=Album.validate(next);
+ const previous=all,oldPos=at;
  ({all,item,pieces,chapters,keys,sections}=Album.derive(state.doc));
- $('imgCount').textContent=all.length+' imágenes';
- $('zip').setAttribute('aria-label','Descargar las '+all.length+' imágenes en ZIP');
+ for(const id of previous)if(!item[id])StojanAssets.release(id);
+ for(const [key,id] of selected)if(!item[key]||!item[id]||item[id].base!==key)selected.delete(key);
+ if(!item[focusId]){
+  const keep=single?pieces.flatMap(p=>p.ids):pieces.map(p=>p.ids[0]);
+  focusId=keep[Math.min(oldPos,keep.length-1)]??null;
+ }
+ $('catalog').replaceChildren();
+ $('zip').disabled=!all.length;
+ $('imgCount').textContent=all.length+(all.length===1?' imagen':' imágenes');
+ $('zip').setAttribute('aria-label',all.length===1?'Descargar una imagen en ZIP':'Descargar las '+all.length+' imágenes en ZIP');
  rebuildFilters();setMode();
  if(index.open)drawIndex(filter);
 }
@@ -31,7 +40,8 @@ function setMode(){
  const c=pages[at]?.c;
  single=narrow();document.body.classList.toggle('single',single);
  pages=single?pieces.flatMap(p=>p.ids.map(id=>({...p,ids:[id]}))):pieces;
- $('seek').max=pages.length;$('total').textContent=pad(pages.length);
+ $('seek').disabled=pages.length<2;
+ $('seek').max=Math.max(1,pages.length);$('total').textContent=pad(pages.length);
  showId(focusId,false,c);
 }
 function showId(id,turn=true,c){
@@ -117,6 +127,17 @@ function turnSheet(old,now,dir){
  plate(now.cloneNode(true),rear,[{transform:rot(180)},{transform:rot(90),offset:.5},{transform:rot(0)}])
 }
 function display(n,turn=true,id=null){
+ if(!pages.length){
+  at=0;focusId=null;activePage=null;
+  const empty=node('div','empty-book'),title=node('h2'),invite=node('button','action');
+  title.textContent='Álbum vacío';invite.textContent='Subir fotos';invite.onclick=()=>openEditor('upload');
+  empty.append(title,invite);book.replaceChildren(empty);
+  $('where').textContent='Índice';$('status').textContent='Álbum vacío';
+  $('ribbon').hidden=true;$('num').textContent='00';$('seek').value=1;
+  $('seek').setAttribute('aria-valuetext','Sin imágenes');$('seek').style.setProperty('--p','0%');
+  $('prev').disabled=$('next').disabled=true;return;
+ }
+ $('next').disabled=false;
  n=Math.max(0,Math.min(pages.length-1,n));
  const dir=Math.sign(n-at),p=pages[n],old=activePage;
  at=n;focusId=id??choice(p.ids[0],p);
@@ -124,7 +145,7 @@ function display(n,turn=true,id=null){
  if(turn&&dir)turnSheet(old,activePage,dir);
  $('ribbon').hidden=n!==0;
  $('where').textContent=chapters[p.c];$('num').textContent=pad(n+1);$('seek').value=n+1;
- $('seek').style.setProperty('--p',n/(pages.length-1)*100+'%');
+ $('seek').style.setProperty('--p',n/Math.max(1,pages.length-1)*100+'%');
  $('seek').setAttribute('aria-valuetext',chapters[p.c]+', '+(n+1)+' de '+pages.length);
  $('prev').disabled=n===0;
  let last=n===pages.length-1;
@@ -133,7 +154,7 @@ function display(n,turn=true,id=null){
  $('next').setAttribute('aria-label',$('next').title);
  $('status').textContent=chapters[p.c]+', '+(n+1)+' de '+pages.length+'. '+p.ids.map(v=>titleOf(choice(v,p))).join(' y ');
 }
-function step(n){if(n<0&&!at)return;display((at+n)%pages.length)}
+function step(n){if(!pages.length||n<0&&!at)return;display((at+n)%pages.length)}
 $('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1);
 $('home').onclick=()=>display(0);
 $('seek').oninput=e=>display(+e.target.value-1,false);
@@ -142,7 +163,7 @@ function drawIndex(c=-1){
  for(const btn of $('filters').children)btn.setAttribute('aria-pressed',String(+btn.dataset.idx===c));
  const box=$('catalog');box.replaceChildren();
  for(const [j,label] of chapters.entries()){
-  if(c!==-1&&c!==j)continue;
+  if(c!==-1&&c!==j||j===0&&!sections[0].length)continue;
   const h=node('h3');h.textContent=label;box.append(h);
   const group=sections[j];
   if(!group.length){
@@ -178,7 +199,7 @@ function openIndex(c=-1){
  if(at>0)$('img'+pages[at].c+'-'+focusId)?.scrollIntoView({block:'center'});
 }
 $('toc').onclick=()=>openIndex();$('done').onclick=()=>index.close();
-$('where').onclick=()=>openIndex(pages[at].c||-1);
+$('where').onclick=()=>openIndex(pages[at]?.c||-1);
 function zoom(on){
  enlarged=on;area.classList.toggle('enlarged',on);
  $('zoom').innerHTML=icon(on?'sub':'add');$('zoom').title=on?'Ajustar a la pantalla':'Ampliar';
@@ -248,7 +269,7 @@ document.addEventListener('fullscreenchange',()=>{
  fs.innerHTML=icon(full?'shrink':'full');fs.title=full?'Salir de pantalla completa':'Pantalla completa (F)';fs.setAttribute('aria-label',fs.title)
 });
 document.addEventListener('keydown',e=>{
- if(e.ctrlKey||e.altKey||e.metaKey||index.open||$('editor').open)return;
+ if($('app').inert||e.ctrlKey||e.altKey||e.metaKey||index.open||$('editor').open)return;
  const k=e.key.toLowerCase(),d=['arrowleft','pageup'].includes(k)?-1:['arrowright','pagedown'].includes(k)?1:0;
  if(viewer.open){
    if(d&&!enlarged){e.preventDefault();selectImage(light+d)}
@@ -294,7 +315,7 @@ function night(){
  circle(w*.10,h*1.23,h*.385,.63);circle(.93*w,-h*.23,h*.428,.74)
 }
 let resizing;
-window.addEventListener('resize',()=>{clearTimeout(resizing);resizing=setTimeout(()=>{night();if(single!==narrow())setMode();if(viewer.open&&enlarged)zoom(true)},60)});
+window.addEventListener('resize',()=>{clearTimeout(resizing);resizing=setTimeout(()=>{night();if(!$('app').inert&&single!==narrow())setMode();if(viewer.open&&enlarged)zoom(true)},60)});
 const table=Uint32Array.from({length:256},(_,c)=>{
  for(let j=0;j<8;j++)c=c&1?0xedb88320^(c>>>1):c>>>1;return c>>>0
 });
@@ -307,6 +328,7 @@ function zipHeader(n){
  return {b,u16:(i,x)=>v.setUint16(i,x,true),u32:(i,x)=>v.setUint32(i,x,true)}
 }
 async function saveAll(){
+ if(!all.length)return;
  let btn=$('zip');btn.disabled=true;const txt=btn.innerHTML;
  try{
   if(all.length>65535)throw new Error('Demasiadas imágenes para un ZIP.');
@@ -329,5 +351,6 @@ async function saveAll(){
  finally{btn.disabled=false;btn.innerHTML=txt}
 }
 $('zip').onclick=saveAll;
-refreshBook(state);night();
+// Esperar al catálogo antes de mostrar originales retirados en otra sesión.
+night();
 

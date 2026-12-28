@@ -42,6 +42,9 @@ const Almacen = (()=>{
     if((check.result?.revision??0)!==expected){error=conflict();tx.abort();return}
     try{
      for(const {photo,file} of entries)store.add(file,photo.id);
+     for(const p of check.result?.doc.photos||[]){
+      if(!next.doc.photos.some(a=>a.id===p.id))store.delete(p.id);
+     }
      store.put(next,'catalog');
     }catch(e){error=e;tx.abort()}
    };
@@ -78,6 +81,7 @@ const Almacen = (()=>{
    }
    if(path==='/auth/v1/otp')throw new Error('No se pudo enviar el correo. Revisa la cuenta de edición y el servicio de correo de Supabase.');
    if(response.status===401||response.status===403)throw new Error('Acceso denegado. Revisa tu sesión y la configuración de permisos.');
+   if(path.startsWith('/storage/')&&method==='DELETE')throw new Error('No se pudo completar el borrado en Supabase.');
    if(path.startsWith('/storage/'))throw new Error('No se pudo subir el archivo. Comprueba su tamaño y los permisos de Storage.');
    throw new Error('Supabase ha devuelto un error ('+response.status+'). Revisa config.js y supabase.sql.');
   }
@@ -161,6 +165,25 @@ const Almacen = (()=>{
    throw e;
   }
  }
+ // Se puede volver a intentar si se interrumpe la conexión tras actualizar el libro.
+ async function discard(files){
+  if(!cloud||!files.length)return;
+  if(!session)throw new Error('Inicia sesión con la cuenta de edición.');
+  for(let i=0;i<files.length;i+=100){
+   const current=await read(),prefixes=files.slice(i,i+100);
+   if(prefixes.some(f=>!/^p_[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\.(jpg|png|gif|webp)$/.test(f)||
+     !current.doc.pendingDeletes?.includes(f)||current.doc.photos.some(p=>filename(p)===f)))
+    throw conflict();
+   const result=await request('/storage/v1/object/'+bucket,{method:'DELETE',token:await token(),body:{prefixes}});
+   // Un reintento puede no devolver objetos si ya se eliminaron.
+   const deleted=new Set(Array.isArray(result)?result.map(row=>row.name):[]);
+   for(const name of prefixes)if(!deleted.has(name)){
+    const check=await request('/storage/v1/object/list/'+bucket,{method:'POST',token:await token(),
+      body:{prefix:'',search:name,limit:10,offset:0}});
+    if(!Array.isArray(check)||check.some(row=>row.name===name))throw new Error('El archivo aún está en Supabase.');
+   }
+  }
+ }
  const publicURL=p=>url+'/storage/v1/object/public/'+bucket+'/'+filename(p);
  async function blob(p){
   if(!cloud){
@@ -172,6 +195,6 @@ const Almacen = (()=>{
   if(!r.ok)throw new Error('No se pudo descargar la foto.');
   return r.blob();
  }
- return {cloud,empty,read,write,blob,publicURL,verify,logout,canEdit:()=>!cloud||!!session,
+ return {cloud,empty,read,write,discard,blob,publicURL,verify,logout,canEdit:()=>!cloud||!!session,
   send:email=>auth('otp',{email,create_user:false})};
 })();

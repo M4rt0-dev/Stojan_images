@@ -2,6 +2,8 @@
 const editor=$('editor'), qfiles=[], picked=new Set();
 let tab='upload', busy=false, fetchVersion=0, visible=[], email='', destination='mine';
 
+let reviewing=false, directDelete=false, albumReady=false;
+
 function message(text='',err=false){
  $('edMsg').hidden=!text;
  $('edMsg').textContent=text;
@@ -27,6 +29,11 @@ function refreshCount(){
  const uploading=tab==='upload',n=uploading?qfiles.length:picked.size;
  $('picked').textContent=n+(n===1?' foto':' fotos');
  $('commit').disabled=!n;
+ $('commit').classList.toggle('danger',tab==='remove');
+ if(tab==='remove'){
+  $('commit').textContent=reviewing?(n===1?'Eliminar imagen':'Eliminar '+n+' imágenes'):'Revisar selección';
+  return;
+ }
  $('commit').textContent=uploading?(Almacen.cloud?'Publicar en el libro':'Guardar en el libro'):'Añadir a la categoría';
 }
 function options(){
@@ -41,13 +48,21 @@ function options(){
  src.value=keys.includes(previous)||previous==='+'?previous:'*';
 }
 function switchTab(which){
+ if((tab==='remove')!==(which==='remove'))picked.clear();
+ reviewing=false;$('deleteReview').hidden=true;$('deletePreview').replaceChildren();
+ $('switcher').hidden=false;$('cancelDelete').hidden=true;$('picked').hidden=false;
  tab=which;
+ $('editTitle').textContent=tab==='remove'?'Eliminar imágenes':'Editar el álbum';
  for(const [key,btn,pane] of [['upload','tabUpload','uploadPane'],['book','tabBook','bookPane'],['cats','tabCats','catsPane']]){
   $(btn).setAttribute('aria-pressed',String(tab===key));$(pane).hidden=tab!==key;
  }
- $('destination').hidden=tab==='cats';$('edFooter').hidden=tab==='cats'||!Almacen.canEdit();
+ $('tabDelete').setAttribute('aria-pressed',String(tab==='remove'));
+ $('bookPane').hidden=tab!=='book'&&tab!=='remove';
+ $('pickerHelp').textContent=tab==='remove'?'Selecciona las imágenes que quieres quitar de todo el álbum. Podrás revisarlas antes de confirmar.':'Elige las imágenes que quieras añadir. Conservarán sus categorías actuales.';
+ $('pendingBox').hidden=!state.doc.pendingDeletes?.length;
+ $('destination').hidden=tab==='cats'||tab==='remove';$('edFooter').hidden=tab==='cats'||!Almacen.canEdit();
  if(tab==='cats')listCats();
- if(tab==='book')drawPicker();
+ if(tab==='book'||tab==='remove')drawPicker();
  if(tab==='upload')drawQueue();
  refreshCount();$('edBody').scrollTop=0;message();
 }
@@ -59,17 +74,27 @@ function showWorkspace(){
  $('connect').hidden=edit;$('workspace').hidden=!edit;
  $('logout').hidden=!Almacen.cloud||!edit;
  $('edFooter').hidden=true;
- if(edit){options();switchTab(tab)}
+ if(edit){
+  options();switchTab(tab);
+  if(directDelete&&tab==='remove'){
+   directDelete=false;
+   if(picked.size)reviewDelete();
+   else message('La imagen ya no está en el álbum.',true);
+  }
+ }
 }
 async function loadAlbum(inside=false){
  const v=++fetchVersion;
  const next=Album.validate(await Almacen.read());
  if(v!==fetchVersion)return;
- if(!inside&&(editor.open||index.open||viewer.open||$('zip').disabled))return;
- if(next.revision!==state.revision)refreshBook(next);
+ if(!inside&&(editor.open||index.open||viewer.open||($('zip').disabled&&all.length)))return;
+ if(!albumReady||next.revision!==state.revision)refreshBook(next);
+ albumReady=true;$('app').inert=false;$('loading').hidden=true;
 }
 async function openEditor(which='upload',key,id){
- if(editor.open||busy||$('zip').disabled)return;
+ if(!albumReady||editor.open||busy||($('zip').disabled&&all.length))return;
+ reviewing=false;directDelete=which==='remove'&&id!==undefined;
+ $('editTitle').textContent=which==='remove'?'Eliminar imágenes':'Editar el álbum';
  tab=which;destination=key||(pages[at]?.c?keys[pages[at].c]:'mine');
  picked.clear();if(id!==undefined)picked.add(id);
  if(id!==undefined&&Album.has(state.doc,id,destination))
@@ -91,6 +116,7 @@ function clearQueue(){
  qfiles.length=0;$('queue').replaceChildren();$('files').value='';
 }
 function finish(){
+ reviewing=directDelete=false;$('deletePreview').replaceChildren();
  clearInterval(retryTimer);clearQueue();picked.clear();$('picker').replaceChildren();$('code').value='';editor.close();
 }
 editor.oncancel=e=>{e.preventDefault();if(!busy)finish()};
@@ -98,12 +124,19 @@ $('leaveEditor').onclick=()=>{if(!busy)finish()};
 $('upload').onclick=()=>openEditor('upload');
 $('manage').onclick=()=>openEditor('cats');
 $('fromIndex').onclick=()=>{
- if($('zip').disabled)return;
+ if($('zip').disabled&&all.length)return;
  const key=keys[filter];index.close();return openEditor('cats',key);
 };
 $('categorizeOne').onclick=()=>{
  const id=all[light];skipReturn=true;viewer.close();return openEditor('book',null,id);
 };
+$('deleteOne').onclick=()=>{
+ if(!viewer.open||busy)return;
+ const id=all[light];
+ if(!item[id])return;
+ skipReturn=true;viewer.close();return openEditor('remove',null,id);
+};
+$('tabDelete').onclick=()=>switchTab('remove');
 $('tabUpload').onclick=()=>switchTab('upload');
 $('tabBook').onclick=()=>switchTab('book');
 $('tabCats').onclick=()=>switchTab('cats');
@@ -211,12 +244,12 @@ function drawPicker(){
  const normalized=s=>s.toLocaleLowerCase('es').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
  const search=normalized($('search').value.trim());
  const pool=source==='*'?all:source==='+'?state.doc.photos.map(a=>a.id):sections[keys.indexOf(source)]||[];
- for(const id of picked)if(Album.has(state.doc,id,destination))picked.delete(id);
+ for(const id of picked)if(!item[id]||(tab!=='remove'&&Album.has(state.doc,id,destination)))picked.delete(id);
  visible=[];box.replaceChildren();
  for(const id of pool){
   const name=titleOf(id);
   if(!normalized(name).includes(search))continue;
-  const done=Album.has(state.doc,id,destination);
+  const done=tab!=='remove'&&Album.has(state.doc,id,destination);
   if(!done)visible.push(id);
   const el=node('label','pick'+(done?' assigned':'')),check=node('input'),im=new Image(),caption=node('span');
   check.type='checkbox';check.checked=done||picked.has(id);check.disabled=done;
@@ -224,7 +257,7 @@ function drawPicker(){
   im.alt='';im.loading='lazy';im.decoding='async';StojanAssets.paint(im,id,'lo');
   caption.textContent=name+(done?' · Ya está aquí':'');el.append(check,im,caption);box.append(el);
  }
- if(!box.children.length)box.textContent='Sin resultados.';
+ if(!box.children.length)box.textContent=all.length?'Sin resultados.':'Este álbum aún no tiene fotos.';
  refreshCount();
 }
 $('source').onchange=drawPicker;$('search').oninput=drawPicker;
@@ -296,10 +329,83 @@ async function saveSelection(){
  finish();showId(ids[0],false,i);focusArt(ids[0]);
  notify(count+(count===1?' foto añadida a «':' fotos añadidas a «')+chapters[i]+'».');
 }
-$('commit').onclick=()=>task(saveSelection);
-function backgroundRefresh(){
- if(editor.open||index.open||viewer.open||$('zip').disabled||busy)return;
- loadAlbum().catch(e=>notify(e.message||'No se han podido leer los cambios guardados.'));
+// La selección se mantiene separada de «Del libro» y se revisa antes de confirmar.
+function reviewDelete(){
+ if(tab!=='remove'||!Almacen.canEdit()||!picked.size)return;
+ if([...picked].some(id=>!item[id]))throw new Error('Las imágenes han cambiado. Revisa la selección.');
+ const count=picked.size,uploads=[...picked].filter(id=>item[id].ext).length;
+ $('deleteTitle').textContent=count===1?'¿Eliminar esta imagen?':'¿Eliminar estas '+count+' imágenes?';
+ $('deleteEffect').textContent='Se quitarán del libro, de todas sus categorías y de la descarga ZIP.';
+ $('deleteStorage').hidden=!uploads;
+ $('deleteStorage').textContent=Almacen.cloud?
+  (uploads===1?'Se borrará el archivo subido a Supabase.':'Se borrarán los '+uploads+' archivos subidos a Supabase.')+' Esta acción no se puede deshacer.':
+  'Los archivos subidos se borrarán de este navegador. Esta acción no se puede deshacer.';
+ $('deleteOriginal').hidden=uploads===count;
+ const box=$('deletePreview');box.replaceChildren();
+ for(const id of picked){
+  const card=node('div','review-card'),img=new Image(),info=node('div'),title=node('strong'),meta=node('span');
+  img.alt='';img.loading='lazy';StojanAssets.paint(img,id,'lo');
+  title.textContent=titleOf(id);meta.textContent=item[id].ext?'Subida':'Original del libro';
+  info.append(title,meta);card.append(img,info);box.append(card);
+ }
+ reviewing=true;$('switcher').hidden=$('bookPane').hidden=$('picked').hidden=$('pendingBox').hidden=true;
+ $('deleteReview').hidden=$('cancelDelete').hidden=false;
+ $('edBody').scrollTop=0;message();refreshCount();
+ requestAnimationFrame(()=>{if(reviewing&&editor.open)$('cancelDelete').focus({preventScroll:true})});
 }
+$('cancelDelete').onclick=()=>{if(!busy){switchTab('remove');$('tabDelete').focus()}};
+async function completeDiscard(names){
+ if(!names.length)return;
+ await Almacen.discard(names);
+ const doc=structuredClone(state.doc);
+ doc.pendingDeletes=doc.pendingDeletes.filter(f=>!names.includes(f));
+ if(!doc.pendingDeletes.length)delete doc.pendingDeletes;
+ await publish(doc);
+}
+function warnCleanup(){
+ message('Se han quitado las imágenes del libro, pero falta confirmar el borrado en Supabase. Pulsa «Completar borrado».',true);
+}
+$('retryDelete').onclick=()=>task(async()=>{
+ if(!Almacen.canEdit())throw new Error('Inicia sesión con la cuenta de edición.');
+ await loadAlbum(true);
+ const names=state.doc.pendingDeletes||[];
+ await completeDiscard(names);$('pendingBox').hidden=true;
+ options();switchTab(tab);message('Borrado completado.');
+});
+async function deleteSelection(){
+ if(!Almacen.canEdit()||!reviewing||tab!=='remove'||!picked.size)
+  throw new Error('Vuelve a abrir el editor para confirmar la eliminación.');
+ const ids=[...picked],doc=structuredClone(state.doc);
+ const files=Album.remove(doc,ids,Almacen.cloud);
+ message('Eliminando del álbum…');
+ // Guardar primero con control de revisión. Si hay conflicto, no tocar los archivos.
+ await publish(doc);
+ picked.clear();reviewing=false;$('commit').disabled=true;
+ $('picker').replaceChildren();$('deletePreview').replaceChildren();
+ if(Almacen.cloud&&files.length){
+  message('Borrando archivos de Supabase…');
+  try{await completeDiscard(files)}
+  catch(e){showWorkspace();warnCleanup();return}
+ }
+ finish();
+ notify(ids.length===1?'Imagen eliminada del álbum.':ids.length+' imágenes eliminadas del álbum.');
+}
+$('commit').onclick=()=>{
+ if(busy||!Almacen.canEdit())return;
+ if(tab==='remove')return reviewing?task(deleteSelection):reviewDelete();
+ if(tab==='upload'||tab==='book')return task(saveSelection);
+};
+function backgroundRefresh(){
+ if(editor.open||index.open||viewer.open||($('zip').disabled&&all.length)||busy)return;
+ loadAlbum().catch(e=>{
+  if(albumReady){notify(e.message||'No se han podido leer los cambios guardados.');return}
+  $('loadingText').textContent='No se ha podido abrir el álbum. Comprueba tu conexión.';
+  $('retryAlbum').hidden=false;
+ });
+}
+$('retryAlbum').onclick=()=>{
+ $('loadingText').textContent='Abriendo el álbum…';$('retryAlbum').hidden=true;backgroundRefresh();
+};
 backgroundRefresh();
 window.addEventListener('focus',backgroundRefresh);
+window.addEventListener('pageshow',e=>{if(e.persisted)backgroundRefresh()});

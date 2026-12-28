@@ -9,14 +9,14 @@
 <title>Ruth Helena Bulstrode · Álbum ilustrado</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2315202b'/%3E%3Cpath d='M20 3a13 13 0 1 0 9 18A12 12 0 0 1 20 3M23 6l1.5 4L29 12l-4.5 1L23 18l-1-5-5-1 5-2Z' fill='%23dfbb75'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="../album.css">
-<link rel="stylesheet" href="../editor.css?v=3">
+<link rel="stylesheet" href="../editor.css?v=4">
 <link rel="stylesheet" href="../coleccion/menu.css?v=1">
 <script defer src="../config.js?v=2"></script>
 <script defer src="catalogo.js"></script>
-<script defer src="../coleccion/almacen.js?v=3"></script>
-<script defer src="../coleccion/modelo.js"></script>
-<script defer src="../coleccion/libro.js"></script>
-<script defer src="../editor.js?v=3"></script>
+<script defer src="../coleccion/almacen.js?v=4"></script>
+<script defer src="../coleccion/modelo.js?v=4"></script>
+<script defer src="../coleccion/libro.js?v=4"></script>
+<script defer src="../editor.js?v=4"></script>
 <style>
 .universe{background:radial-gradient(ellipse at 42% 34%,#47233299,transparent 65%),radial-gradient(ellipse at 94% 93%,#47233275,transparent 48%),linear-gradient(115deg,#37212d,#17121c 60%,#17121c);overflow:hidden}
 #ribbon div{width:100%;height:100%;display:flex;align-items:flex-end;justify-content:center;background:linear-gradient(to bottom,#82642eaa,#fff0 6%),linear-gradient(to right,#932c3b,#932c3b 5%,#d0626b 11%,#d0626b 46%,#932c3b 86%,#932c3b 97%,#932c3b);clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%);border-radius:2px 2px 0 0}
@@ -46,7 +46,8 @@
 <symbol id="i-star" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 0Q13 11 22 12Q13 13 12 24Q11 13 2 12Q11 11 12 0"/></symbol>
 </svg>
 <div class="universe" aria-hidden="true"><canvas id="sky"></canvas></div>
-<div class="app">
+<div id="loading" role="status"><div id="loadingText">Abriendo el álbum…</div><button id="retryAlbum" class="action" hidden>Reintentar</button><a href="../">Volver a personajes</a></div>
+<div class="app" id="app" inert>
 <header>
 <div class="book-nav">
 <a href="../" class="character-menu" aria-label="Volver al menú de personajes" title="Volver al menú de personajes"><svg class="icon" aria-hidden="true"><use href="#i-prev"/></svg><span>Personajes</span></a>
@@ -91,6 +92,7 @@
  <div class="lightbox">
  <div class="topline">
  <div id="detail"></div>
+ <button id="deleteOne" class="square" title="Eliminar imagen" aria-label="Eliminar imagen" aria-haspopup="dialog"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3m-10 0 1.2 14a1.4 1.4 0 0 0 1.4 1.2h8.8a1.4 1.4 0 0 0 1.4-1.2L19 6m-9 4v7m4-7v7"/></svg><span>Eliminar</span></button>
  <button id="categorizeOne" class="square" title="Añadir a otra categoría" aria-label="Añadir a otra categoría"><svg class="icon"><use href="#i-album"/></svg></button>
  <button id="zoom" class="square" aria-label="Ampliar" title="Ampliar"></button>
  <a id="save" class="square" aria-label="Descargar imagen" title="Descargar imagen"><svg class="icon"><use href="#i-get"/></svg></a>
@@ -322,8 +324,9 @@
    </form>
   </div>
   <div id="workspace" hidden>
-   <div class="switcher" role="group" aria-label="Herramientas de edición">
-    <button id="tabUpload">Subir fotos</button><button id="tabBook">Del libro</button><button id="tabCats">Categorías</button>
+   <div id="pendingBox" hidden><span>Quedan archivos retirados del álbum pendientes de borrar en Supabase.</span><button class="minor" id="retryDelete">Completar borrado</button></div>
+   <div id="switcher" class="switcher" role="group" aria-label="Herramientas de edición">
+    <button id="tabUpload">Subir fotos</button><button id="tabBook">Del libro</button><button id="tabCats">Categorías</button><button id="tabDelete">Eliminar</button>
    </div>
    <div id="destination">
     <div class="row"><label>Añadir a<select id="target"></select></label><button class="action" id="newCat" aria-expanded="false">+ Nueva</button></div>
@@ -343,10 +346,17 @@
     <div id="queue"></div>
    </section>
    <section id="bookPane" hidden>
-    <p>Elige las imágenes que quieras añadir. Conservarán sus categorías actuales.</p>
+    <p id="pickerHelp">Elige las imágenes que quieras añadir. Conservarán sus categorías actuales.</p>
     <div class="row"><label>Buscar<input id="search" type="search" placeholder="Título de la foto"></label><label>Origen<select id="source"></select></label></div>
     <div class="shelf"><button class="minor" id="selectAll">Seleccionar visibles</button><button class="minor" id="unselect">Desmarcar todo</button></div>
     <div id="picker"></div>
+   </section>
+   <section id="deleteReview" aria-labelledby="deleteTitle" hidden>
+    <h3 id="deleteTitle"></h3>
+    <p id="deleteEffect"></p>
+    <p id="deleteStorage"></p>
+    <p id="deleteOriginal">Los originales se retirarán de este álbum. Los archivos de GitHub y los demás libros se conservarán.</p>
+    <div id="deletePreview"></div>
    </section>
    <section id="catsPane" hidden>
     <form class="row" id="catForm">
@@ -359,7 +369,7 @@
  </div>
  <div id="edMsg" role="status" aria-live="polite" hidden></div>
  <div class="ed-footer" id="edFooter" hidden>
-  <span id="picked"></span>
+  <span id="picked"></span><button class="action" id="cancelDelete" hidden>Cancelar</button>
   <button id="commit" class="action primary" disabled>Guardar en el libro</button>
  </div>
 </dialog>
