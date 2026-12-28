@@ -390,8 +390,10 @@ async function deleteSelection(){
  finish();
  notify(ids.length===1?'Imagen eliminada del álbum.':ids.length+' imágenes eliminadas del álbum.');
 }
-$('commit').onclick=()=>{
+$('commit').onclick=event=>{
  if(busy||!Almacen.canEdit())return;
+ // Un doble clic en «Revisar selección» nunca sirve también como confirmación.
+ if(tab==='remove'&&reviewing&&event?.detail>1)return;
  if(tab==='remove')return reviewing?task(deleteSelection):reviewDelete();
  if(tab==='upload'||tab==='book')return task(saveSelection);
 };
