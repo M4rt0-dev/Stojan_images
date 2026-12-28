@@ -11,6 +11,12 @@ alter table public.stojan_editor enable row level security;
 revoke all on public.stojan_editor from public, anon, authenticated;
 grant select on public.stojan_editor to authenticated;
 
+-- Configura el nombre de usuario del propietario desde el panel de Supabase.
+alter table public.stojan_editor
+ add column if not exists login_name text
+ check (login_name collate "C" ~ '^[A-Za-z0-9_]{3,32}$');
+grant select (id,owner_id,login_name) on table public.stojan_editor to service_role;
+
 do $setup$
 declare
   editor uuid;

@@ -1,0 +1,4 @@
+[functions.album-login]
+# Recibe credenciales antes del inicio de sesión. La función comprueba la clave
+# pública, valida el usuario y delega la autenticación en Supabase Auth.
+verify_jwt = false

@@ -10,7 +10,7 @@ La [portada de la colección](https://m4rt0-dev.github.io/Stojan_images/) permit
 - [Ruth](https://m4rt0-dev.github.io/Stojan_images/ruth/)
 - [Levy](https://m4rt0-dev.github.io/Stojan_images/levy/)
 
-Pulsa **Subir fotos**, **Categorías** o **Eliminar** e inicia sesión con el correo y la contraseña de la cuenta editora. La misma cuenta sirve para los siete álbumes. La sesión dura mientras esté abierta la página. Para terminar antes, pulsa **Cerrar sesión**.
+Pulsa **Subir fotos**, **Categorías** o **Eliminar** e inicia sesión con el nombre de usuario y la contraseña de la cuenta editora. El usuario admite mayúsculas y minúsculas. La misma cuenta sirve para los siete álbumes. La sesión dura mientras esté abierta la página. Para terminar antes, pulsa **Cerrar sesión**.
 
 Para cambiar la contraseña, cierra sesión y pulsa **Cambiar o recuperar contraseña**. Introduce el correo de edición y pulsa **Enviar correo de acceso**. Si recibes un botón **Sign in**, copia su enlace sin abrirlo y pégalo en el álbum. Si recibes un código, escríbelo en el mismo campo. Pulsa **Verificar correo**, elige una contraseña nueva y escríbela dos veces. Tras guardarla, inicia sesión con ella. El enlace solo sirve una vez y no da acceso directo al editor.
 

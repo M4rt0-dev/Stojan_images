@@ -69,9 +69,9 @@ const Almacen = (()=>{
     if(path==='/auth/v1/otp')throw new Error('Supabase ha limitado los envíos. Usa el último correo si sigue sin abrir o espera antes de pedir otro.');
     throw new Error('Demasiadas solicitudes. Vuelve a intentarlo en unos minutos.');
    }
-   if(path==='/auth/v1/token?grant_type=password'){
+   if(path==='/functions/v1/album-login'){
     if(response.status>=500)throw new Error('El servicio de acceso no está disponible. Vuelve a intentarlo en unos minutos.');
-    throw new Error('No se pudo iniciar sesión. Revisa tu correo y contraseña.');
+    throw new Error('No se pudo iniciar sesión. Revisa tu usuario y contraseña.');
    }
    if(path==='/auth/v1/user'&&method==='PUT'){
     if(data?.error_code==='same_password')throw new Error('Elige una contraseña distinta de la anterior.');
@@ -131,7 +131,7 @@ const Almacen = (()=>{
  async function authenticate(email,s,reset){
   if(!s?.access_token)throw new Error('No se pudo iniciar sesión. Vuelve a intentarlo.');
   try{
-   if(!s.user?.id||s.user.email?.toLowerCase()!==email.trim().toLowerCase())
+   if(!s.user?.id||(reset&&s.user.email?.toLowerCase()!==email.trim().toLowerCase()))
     throw new Error('Usa el correo del propietario del álbum.');
    if(reset){
     // Esta consulta solo permite leer la fila del propio editor. Nunca activa la edición.
@@ -148,8 +148,12 @@ const Almacen = (()=>{
    throw e;
   }
  }
- async function login(email,password){
-  return authenticate(email,await auth('token?grant_type=password',{email,password}),false);
+ async function login(username,password){
+  username=username.trim();
+  if(!/^[a-zA-Z0-9_]{3,32}$/.test(username)||!password)
+   throw new Error('No se pudo iniciar sesión. Revisa tu usuario y contraseña.');
+  const result=await request('/functions/v1/album-login',{method:'POST',body:{username,password}});
+  return authenticate(null,result,false);
  }
  async function verify(email,value){
   await cancelRecovery();

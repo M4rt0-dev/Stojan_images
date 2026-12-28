@@ -13,10 +13,10 @@
 <link rel="stylesheet" href="../coleccion/menu.css?v=1">
 <script defer src="../config.js?v=2"></script>
 <script defer src="catalogo.js"></script>
-<script defer src="../coleccion/almacen.js?v=6"></script>
+<script defer src="../coleccion/almacen.js?v=7"></script>
 <script defer src="../coleccion/modelo.js?v=4"></script>
 <script defer src="../coleccion/libro.js?v=4"></script>
-<script defer src="../editor.js?v=6"></script>
+<script defer src="../editor.js?v=7"></script>
 <style>
 .universe{background:radial-gradient(ellipse at 42% 34%,#1b3e3599,transparent 65%),radial-gradient(ellipse at 94% 93%,#1b3e3575,transparent 48%),linear-gradient(115deg,#102d2c,#0c171c 60%,#0c171c);overflow:hidden}
 #ribbon div{width:100%;height:100%;display:flex;align-items:flex-end;justify-content:center;background:linear-gradient(to bottom,#82642eaa,#fff0 6%),linear-gradient(to right,#146146,#146146 5%,#47a37a 11%,#47a37a 46%,#146146 86%,#146146 97%,#146146);clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%);border-radius:2px 2px 0 0}
@@ -300,14 +300,14 @@
   <div id="connect" hidden>
    <h3 id="accessTitle">Acceso de edición</h3>
    <form id="loginForm" method="post">
-    <label>Correo electrónico<input type="email" id="loginEmail" placeholder="tu@correo.com" required autocomplete="username" autocapitalize="off" spellcheck="false"></label>
+    <label>Usuario<input type="text" id="loginUser" placeholder="Nombre de usuario" required minlength="3" maxlength="32" autocomplete="username" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
     <label>Contraseña<input type="password" id="loginPassword" required autocomplete="current-password"></label>
     <button class="action primary" type="submit">Entrar</button>
     <button class="minor" type="button" id="recover">Cambiar o recuperar contraseña</button>
    </form>
    <p class="login-hint" id="mailHint" hidden><strong>Antes de abrir el correo</strong>Si ves el botón «Sign in», copia su enlace sin pulsarlo. Abrirlo consume el acceso.</p>
    <form id="mailForm" method="post" hidden>
-    <label>Correo electrónico<input type="email" id="mail" placeholder="tu@correo.com" required autocomplete="email"></label>
+    <label>Correo de recuperación<input type="email" id="mail" placeholder="tu@correo.com" required autocomplete="email"></label>
     <button id="sendAccess" class="action primary">Enviar correo de acceso</button>
     <button class="minor" type="button" id="useExisting">Ya tengo el enlace o el código</button>
    </form>
@@ -329,7 +329,7 @@
     </div>
    </form>
    <form id="resetForm" method="post" hidden>
-    <input id="resetEmail" type="email" autocomplete="username" hidden readonly>
+    <input id="resetUser" type="text" autocomplete="username" hidden readonly>
     <p class="login-hint" id="resetHint">Elige una contraseña de al menos 12 caracteres. Será la misma para los siete álbumes.</p>
     <label>Nueva contraseña<input type="password" id="newPassword" autocomplete="new-password" aria-describedby="resetHint" required minlength="12" maxlength="72"></label>
     <label>Repite la contraseña<input type="password" id="confirmPassword" autocomplete="new-password" required minlength="12" maxlength="72"></label>

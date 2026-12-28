@@ -119,7 +119,7 @@ function finish(){
  reviewing=directDelete=false;$('deletePreview').replaceChildren();
  clearInterval(retryTimer);clearQueue();picked.clear();$('picker').replaceChildren();
  clearCredentials();Almacen.cancelRecovery();
- email=$('mail').value=$('loginEmail').value=$('resetEmail').value='';
+ email=$('mail').value=$('loginUser').value=$('resetUser').value='';
  editor.close();
 }
 editor.oncancel=e=>{e.preventDefault();if(!busy)finish()};
@@ -178,9 +178,9 @@ function loginStep(step){
 $('loginForm').onsubmit=e=>{
  e.preventDefault();
  return task(async()=>{
-  email=$('loginEmail').value.trim();
+  const username=$('loginUser').value.trim();
   message('Comprobando el acceso…');
-  const attempt=Almacen.login(email,$('loginPassword').value);
+  const attempt=Almacen.login(username,$('loginPassword').value);
   clearCredentials();
   await attempt;
   try{await loadAlbum(true)}catch(error){await Almacen.logout().catch(()=>{});throw error}
@@ -188,11 +188,11 @@ $('loginForm').onsubmit=e=>{
  });
 };
 $('recover').onclick=()=>{
- $('mail').value=$('loginEmail').value.trim();loginStep('mail');message();$('mail').focus();
+ loginStep('mail');message();$('mail').focus();
 };
 $('backLogin').onclick=()=>{
  Almacen.cancelRecovery();
- $('loginEmail').value=$('mail').value.trim();loginStep('login');message();$('loginEmail').focus();
+ loginStep('login');message();$('loginUser').focus();
 };
 function sendLogin(){
  if(busy||!$('mail').reportValidity())return;
@@ -219,7 +219,7 @@ $('codeForm').onsubmit=e=>{
  return task(async()=>{
   const value=$('code').value.trim();$('code').value='';
   message('Verificando tu correo…');await Almacen.verify(email,value);
-  $('resetEmail').value=email;loginStep('reset');message();
+  $('resetUser').value=$('loginUser').value.trim();loginStep('reset');message();
  });
 };
 $('resetForm').onsubmit=e=>{
@@ -231,7 +231,7 @@ $('resetForm').onsubmit=e=>{
   message('Guardando la contraseña…');
   const update=Almacen.resetPassword($('newPassword').value);
   clearCredentials();await update;
-  $('loginEmail').value=email;loginStep('login');
+  email=$('mail').value=$('resetUser').value='';loginStep('login');
   message('Contraseña guardada para los siete álbumes. Inicia sesión con ella.');
  });
 };

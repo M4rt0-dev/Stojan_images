@@ -4,7 +4,7 @@ El libro incluye 182 ilustraciones. Se publica sin instalar dependencias ni comp
 
 ## Acceso al libro publicado
 
-Abre el [menú de personajes](https://m4rt0-dev.github.io/Stojan_images/) y elige un álbum. Pulsa **Subir fotos**, **Categorías** o **Eliminar** e inicia sesión con el correo y la contraseña de la cuenta editora. La misma cuenta sirve para los siete álbumes. La sesión dura mientras esté abierta la página. Para terminar antes, pulsa **Cerrar sesión**.
+Abre el [menú de personajes](https://m4rt0-dev.github.io/Stojan_images/) y elige un álbum. Pulsa **Subir fotos**, **Categorías** o **Eliminar** e inicia sesión con el nombre de usuario y la contraseña de la cuenta editora. El usuario admite mayúsculas y minúsculas. La misma cuenta sirve para los siete álbumes. La sesión dura mientras esté abierta la página. Para terminar antes, pulsa **Cerrar sesión**.
 
 Para cambiar la contraseña, cierra sesión y pulsa **Cambiar o recuperar contraseña**. Introduce el correo de edición y pulsa **Enviar correo de acceso**. Si recibes un botón **Sign in**, copia su enlace sin abrirlo y pégalo en el álbum. Si recibes un código, escríbelo en el mismo campo. Pulsa **Verificar correo**, elige una contraseña nueva y escríbela dos veces. Tras guardarla, inicia sesión con ella. El enlace solo sirve una vez y no da acceso directo al editor.
 
@@ -33,7 +33,9 @@ El proyecto publicado ya está configurado. Los apartados 1 y 2 explican cómo i
    ```
 
 5. En **SQL Editor → New query**, pega **todo** el contenido de [supabase.sql](supabase.sql) y pulsa **Run**. El script comprueba que existe un único usuario confirmado y le asigna la edición. Crea el álbum, sus permisos y el contenedor público `stojan-fotos`. Si detecta una configuración incompatible, cancela los cambios. No necesitas poner tu correo en el código.
-6. Copia la **Project URL** desde **Connect** y la **Publishable key** desde **Settings → API Keys**. Pégalas entre las comillas de [config.js](config.js). El resultado se parecerá a este ejemplo con datos ficticios.
+6. En **Table Editor → stojan_editor**, establece el campo `login_name` de la fila del propietario. Usa de 3 a 32 letras sin tildes, números o guiones bajos. Este dato se guarda en Supabase.
+7. Si instalas tu propia copia, sustituye el origen permitido en [album-login](supabase/functions/album-login/index.ts) por el de tu web, incluido `https://` y sin ruta. Con el proyecto enlazado desde la CLI de Supabase, ejecuta `supabase functions deploy album-login` desde la raíz del repositorio. La [configuración](supabase/config.toml) permite iniciar sesión sin una sesión previa. La función consulta la cuenta del propietario en el servidor y valida la contraseña con Supabase Auth. Las políticas de acceso siguen exigiendo que la sesión pertenezca al propietario y se haya iniciado con contraseña.
+8. Copia la **Project URL** desde **Connect** y la **Publishable key** desde **Settings → API Keys**. Pégalas entre las comillas de [config.js](config.js). El resultado se parecerá a este ejemplo con datos ficticios.
 
    ```js
    window.STOJAN_CONFIG = {
@@ -57,7 +59,7 @@ Si ya publicaste en modo local, puedes editar después los dos campos de `config
 
 ## 3. Añade fotos y categorías
 
-- **Subir fotos** abre el editor. En modo compartido, introduce tu correo y contraseña de edición.
+- **Subir fotos** abre el editor. En modo compartido, introduce tu usuario y contraseña de edición.
 - En **Añadir a**, selecciona una categoría existente o pulsa **+ Nueva**. En **Elegir fotos**, selecciona uno o varios archivos. También puedes arrastrarlos. Se admiten JPG, PNG, GIF y WebP de hasta 10 MB por archivo. Puedes modificar los títulos y quitar archivos de la selección.
 - Pulsa **Publicar en el libro** o, en modo local, **Guardar en el libro**. El libro se abrirá por la primera foto añadida. En otro dispositivo, abre o recarga la web para ver los cambios.
 - Para organizar imágenes existentes, abre **Categorías**, busca el destino y pulsa **Del libro**. Filtra por origen, busca por título, marca las fotos y pulsa **Añadir a la categoría**. Una misma foto puede aparecer en varios capítulos sin duplicar el archivo. También puedes abrir la foto en grande y pulsar la carpeta con **+**.
