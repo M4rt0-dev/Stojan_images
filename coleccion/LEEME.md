@@ -10,7 +10,7 @@ La [portada de la colección](https://m4rt0-dev.github.io/Stojan_images/) permit
 - [Ruth](https://m4rt0-dev.github.io/Stojan_images/ruth/)
 - [Levy](https://m4rt0-dev.github.io/Stojan_images/levy/)
 - [Cedric Holloway](https://m4rt0-dev.github.io/Stojan_images/cedric/)
-- [Violet](https://m4rt0-dev.github.io/Stojan_images/violet/)
+- [Violet Ridel](https://m4rt0-dev.github.io/Stojan_images/violet/)
 
 Pulsa **Subir fotos**, **Categorías** o **Eliminar** e inicia sesión con el nombre de usuario y la contraseña de la cuenta editora. El usuario admite mayúsculas y minúsculas. La misma cuenta sirve para todos los álbumes. La sesión dura mientras esté abierta la página. Para terminar antes, pulsa **Cerrar sesión**.
 
