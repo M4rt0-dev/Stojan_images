@@ -11,7 +11,7 @@ const Almacen = (()=>{
  const empty=()=>({revision:0,doc:{cats:[],photos:[],links:{}}});
  const conflict=()=>new Error('El álbum ha cambiado en otra pestaña. Vuelve a abrir el editor para ver la última versión.');
  const filename=p=>p.id+'.'+p.ext;
- let db,session,refreshing;
+ let db,session,refreshing,recovery;
  function openDB(){
   if(!db)db=new Promise((resolve,reject)=>{
    const path=location.pathname.replace(/\/index\.html$/,'/');
@@ -58,7 +58,7 @@ const Almacen = (()=>{
   if(body!==undefined)h['Content-Type']=binary?body.type:'application/json';
   let response;
   try{
-   response=await fetch(url+path,{method,headers:h,cache:'no-store',body:binary?body:JSON.stringify(body),signal:AbortSignal.timeout(binary?120000:30000)});
+   response=await fetch(url+path,{method,headers:h,cache:'no-store',redirect:'error',body:binary?body:JSON.stringify(body),signal:AbortSignal.timeout(binary?120000:30000)});
   }catch{throw new Error('No se ha podido confirmar la operación con Supabase. Comprueba tu conexión y vuelve a abrir el editor.')}
   const text=await response.text();
   let data;
@@ -68,6 +68,16 @@ const Almacen = (()=>{
     if(path==='/auth/v1/verify')throw new Error('Demasiados intentos. Espera unos minutos antes de verificar el acceso de nuevo.');
     if(path==='/auth/v1/otp')throw new Error('Supabase ha limitado los envíos. Usa el último correo si sigue sin abrir o espera antes de pedir otro.');
     throw new Error('Demasiadas solicitudes. Vuelve a intentarlo en unos minutos.');
+   }
+   if(path==='/auth/v1/token?grant_type=password'){
+    if(response.status>=500)throw new Error('El servicio de acceso no está disponible. Vuelve a intentarlo en unos minutos.');
+    throw new Error('No se pudo iniciar sesión. Revisa tu correo y contraseña.');
+   }
+   if(path==='/auth/v1/user'&&method==='PUT'){
+    if(data?.error_code==='same_password')throw new Error('Elige una contraseña distinta de la anterior.');
+    if(data?.error_code==='weak_password')throw new Error('Elige una contraseña más fuerte que no hayas utilizado antes.');
+    if(response.status===401||response.status===403)throw new Error('La verificación ha caducado. Vuelve a pedir un correo.');
+    throw new Error('No se pudo guardar la contraseña. Comprueba los requisitos o vuelve a solicitar el correo.');
    }
    if(path==='/auth/v1/verify'){
     if(data?.error_code==='otp_expired'){
@@ -115,22 +125,51 @@ const Almacen = (()=>{
     !/^[a-zA-Z0-9_-]{20,300}$/.test(tokens[0]))throw invalid;
   return {token_hash:tokens[0],type:'email'};
  }
- async function verify(email,value){
-  const s=await auth('verify',verificationBody(email,value));
-  if(!s?.access_token)throw new Error('No se pudo iniciar sesión. Solicita otro correo.');
+ async function revoke(s){
+  if(s?.access_token)await request('/auth/v1/logout?scope=local',{method:'POST',token:s.access_token});
+ }
+ async function authenticate(email,s,reset){
+  if(!s?.access_token)throw new Error('No se pudo iniciar sesión. Vuelve a intentarlo.');
   try{
-   if(s.user?.email?.toLowerCase()!==email.trim().toLowerCase()||
-     await request('/rest/v1/rpc/stojan_is_editor',{method:'POST',token:s.access_token,body:{}})!==true)
-    throw new Error('Comprueba que has usado el correo y el enlace del propietario del álbum.');
-   session=s;
+   if(!s.user?.id||s.user.email?.toLowerCase()!==email.trim().toLowerCase())
+    throw new Error('Usa el correo del propietario del álbum.');
+   if(reset){
+    // Esta consulta solo permite leer la fila del propio editor. Nunca activa la edición.
+    const rows=await request('/rest/v1/stojan_editor?select=owner_id',{token:s.access_token});
+    if(rows?.length!==1||rows[0].owner_id!==s.user.id)throw new Error('Usa el correo del propietario del álbum.');
+    recovery=s;
+   }else{
+    const allowed=await request('/rest/v1/rpc/stojan_is_editor',{method:'POST',token:s.access_token,body:{}});
+    if(allowed!==true)throw new Error('Solo el propietario puede editar este álbum.');
+    session=s;
+   }
   }catch(e){
-   try{await request('/auth/v1/logout?scope=local',{method:'POST',token:s.access_token})}catch{}
+   await revoke(s).catch(()=>{});
    throw e;
   }
  }
+ async function login(email,password){
+  return authenticate(email,await auth('token?grant_type=password',{email,password}),false);
+ }
+ async function verify(email,value){
+  await cancelRecovery();
+  return authenticate(email,await auth('verify',verificationBody(email,value)),true);
+ }
+ async function cancelRecovery(){
+  const s=recovery;recovery=null;
+  await revoke(s).catch(()=>{});
+ }
+ async function resetPassword(password){
+  if(!recovery)throw new Error('Vuelve a verificar tu correo.');
+  if([...password].length<12||!password.trim())throw new Error('Usa al menos 12 caracteres.');
+  if(new TextEncoder().encode(password).length>72)throw new Error('La contraseña es demasiado larga. Usa un máximo de 72 bytes.');
+  const result=await request('/auth/v1/user',{method:'PUT',token:recovery.access_token,body:{password}});
+  if(result?.id!==recovery.user.id)throw new Error('No se ha podido confirmar el cambio. Intenta iniciar sesión.');
+  await cancelRecovery();
+ }
  async function logout(){
   const s=session;session=null;
-  if(s)await request('/auth/v1/logout?scope=local',{method:'POST',token:s.access_token});
+  await revoke(s);
  }
  async function read(){
   if(!cloud)return await localRead('catalog')||empty();
@@ -195,6 +234,6 @@ const Almacen = (()=>{
   if(!r.ok)throw new Error('No se pudo descargar la foto.');
   return r.blob();
  }
- return {cloud,empty,read,write,discard,blob,publicURL,verify,logout,canEdit:()=>!cloud||!!session,
+ return {cloud,empty,read,write,discard,blob,publicURL,login,verify,resetPassword,cancelRecovery,logout,canEdit:()=>!cloud||!!session,
   send:email=>auth('otp',{email,create_user:false})};
 })();

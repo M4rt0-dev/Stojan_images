@@ -9,14 +9,14 @@
 <title>Levy Wilson · Álbum ilustrado</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2315202b'/%3E%3Cpath d='M20 3a13 13 0 1 0 9 18A12 12 0 0 1 20 3M23 6l1.5 4L29 12l-4.5 1L23 18l-1-5-5-1 5-2Z' fill='%23dfbb75'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="../album.css">
-<link rel="stylesheet" href="../editor.css?v=4">
+<link rel="stylesheet" href="../editor.css?v=6">
 <link rel="stylesheet" href="../coleccion/menu.css?v=1">
 <script defer src="../config.js?v=2"></script>
 <script defer src="catalogo.js"></script>
-<script defer src="../coleccion/almacen.js?v=4"></script>
+<script defer src="../coleccion/almacen.js?v=6"></script>
 <script defer src="../coleccion/modelo.js?v=4"></script>
 <script defer src="../coleccion/libro.js?v=4"></script>
-<script defer src="../editor.js?v=5"></script>
+<script defer src="../editor.js?v=6"></script>
 <style>
 .universe{background:radial-gradient(ellipse at 42% 34%,#332c1e99,transparent 65%),radial-gradient(ellipse at 94% 93%,#332c1e75,transparent 48%),linear-gradient(115deg,#362816,#151717 60%,#151717);overflow:hidden}
 #ribbon div{width:100%;height:100%;display:flex;align-items:flex-end;justify-content:center;background:linear-gradient(to bottom,#82642eaa,#fff0 6%),linear-gradient(to right,#af7624,#af7624 5%,#eac169 11%,#eac169 46%,#af7624 86%,#af7624 97%,#af7624);clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%);border-radius:2px 2px 0 0}
@@ -298,14 +298,20 @@
  <div class="ed-mode"><span id="mode"></span><button hidden id="logout">Cerrar sesión</button></div>
  <div id="edBody">
   <div id="connect" hidden>
-   <h3>Acceso de edición</h3>
-   <p class="login-hint" id="mailHint"><strong>Antes de abrir el correo</strong>Si ves el botón «Sign in», copia su enlace sin pulsarlo. Abrirlo consume el acceso.</p>
-   <form id="mailForm">
+   <h3 id="accessTitle">Acceso de edición</h3>
+   <form id="loginForm" method="post">
+    <label>Correo electrónico<input type="email" id="loginEmail" placeholder="tu@correo.com" required autocomplete="username" autocapitalize="off" spellcheck="false"></label>
+    <label>Contraseña<input type="password" id="loginPassword" required autocomplete="current-password"></label>
+    <button class="action primary" type="submit">Entrar</button>
+    <button class="minor" type="button" id="recover">Cambiar o recuperar contraseña</button>
+   </form>
+   <p class="login-hint" id="mailHint" hidden><strong>Antes de abrir el correo</strong>Si ves el botón «Sign in», copia su enlace sin pulsarlo. Abrirlo consume el acceso.</p>
+   <form id="mailForm" method="post" hidden>
     <label>Correo electrónico<input type="email" id="mail" placeholder="tu@correo.com" required autocomplete="email"></label>
     <button id="sendAccess" class="action primary">Enviar correo de acceso</button>
     <button class="minor" type="button" id="useExisting">Ya tengo el enlace o el código</button>
    </form>
-   <form id="codeForm" hidden>
+   <form id="codeForm" method="post" hidden>
     <div id="loginHelp" class="login-hint">
      <strong>Copia el enlace sin abrirlo</strong>
      <ol>
@@ -316,12 +322,20 @@
      Si recibes un código numérico, escríbelo en el mismo campo.
     </div>
     <label>Enlace o código de acceso<input id="code" type="text" placeholder="Pega el enlace o escribe el código" aria-describedby="loginHelp" spellcheck="false" autocapitalize="off" autocorrect="off" required autocomplete="one-time-code" maxlength="4096"></label>
-    <button class="action primary">Entrar</button>
+    <button class="action primary">Verificar correo</button>
     <div class="mail-actions">
      <button class="minor" id="resend" type="button">Pedir otro correo</button>
      <button class="minor" id="another" type="button">Cambiar correo</button>
     </div>
    </form>
+   <form id="resetForm" method="post" hidden>
+    <input id="resetEmail" type="email" autocomplete="username" hidden readonly>
+    <p class="login-hint" id="resetHint">Elige una contraseña de al menos 12 caracteres. Será la misma para los siete álbumes.</p>
+    <label>Nueva contraseña<input type="password" id="newPassword" autocomplete="new-password" aria-describedby="resetHint" required minlength="12" maxlength="72"></label>
+    <label>Repite la contraseña<input type="password" id="confirmPassword" autocomplete="new-password" required minlength="12" maxlength="72"></label>
+    <button class="action primary" type="submit">Guardar contraseña</button>
+   </form>
+   <button id="backLogin" type="button" hidden class="minor">Volver al inicio de sesión</button>
   </div>
   <div id="workspace" hidden>
    <div id="pendingBox" hidden><span>Quedan archivos retirados del álbum pendientes de borrar en Supabase.</span><button class="minor" id="retryDelete">Completar borrado</button></div>

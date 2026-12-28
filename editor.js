@@ -103,7 +103,7 @@ async function openEditor(which='upload',key,id){
  $('mode').textContent='Abriendo el álbum…';
  $('quickForm').hidden=true;$('newCat').setAttribute('aria-expanded','false');
  $('quickName').value=$('catName').value=$('search').value=$('code').value='';
- $('source').value='*';loginStep(false);
+ $('source').value='*';loginStep('login');
  editor.showModal();
  await task(async()=>{
   await loadAlbum(true);
@@ -117,7 +117,10 @@ function clearQueue(){
 }
 function finish(){
  reviewing=directDelete=false;$('deletePreview').replaceChildren();
- clearInterval(retryTimer);clearQueue();picked.clear();$('picker').replaceChildren();$('code').value='';editor.close();
+ clearInterval(retryTimer);clearQueue();picked.clear();$('picker').replaceChildren();
+ clearCredentials();Almacen.cancelRecovery();
+ email=$('mail').value=$('loginEmail').value=$('resetEmail').value='';
+ editor.close();
 }
 editor.oncancel=e=>{e.preventDefault();if(!busy)finish()};
 $('leaveEditor').onclick=()=>{if(!busy)finish()};
@@ -157,14 +160,40 @@ function updateRetry(){
  $('resend').textContent=seconds?'Reenviar en '+seconds+' s':'Pedir otro correo';
  if(Date.now()>=retryAt)clearInterval(retryTimer);
 }
-function loginStep(hasMail){
- $('mailForm').hidden=$('mailHint').hidden=hasMail;
- $('codeForm').hidden=!hasMail;
- $('code').value='';
+function clearCredentials(){
+ $('code').value=$('newPassword').value=$('confirmPassword').value=$('loginPassword').value='';
+}
+function loginStep(step){
+ clearCredentials();
+ $('accessTitle').textContent={login:'Acceso de edición',mail:'Cambiar o recuperar contraseña',code:'Verifica tu correo',reset:'Nueva contraseña'}[step];
+ $('loginForm').hidden=step!=='login';
+ $('mailForm').hidden=$('mailHint').hidden=step!=='mail';
+ $('codeForm').hidden=step!=='code';
+ $('resetForm').hidden=step!=='reset';
+ $('backLogin').hidden=step==='login';
  $('edBody').scrollTop=0;
  clearInterval(retryTimer);updateRetry();
- if(Date.now()<retryAt)retryTimer=setInterval(updateRetry,1000);
+ if((step==='mail'||step==='code')&&Date.now()<retryAt)retryTimer=setInterval(updateRetry,1000);
 }
+$('loginForm').onsubmit=e=>{
+ e.preventDefault();
+ return task(async()=>{
+  email=$('loginEmail').value.trim();
+  message('Comprobando el acceso…');
+  const attempt=Almacen.login(email,$('loginPassword').value);
+  clearCredentials();
+  await attempt;
+  try{await loadAlbum(true)}catch(error){await Almacen.logout().catch(()=>{});throw error}
+  showWorkspace();
+ });
+};
+$('recover').onclick=()=>{
+ $('mail').value=$('loginEmail').value.trim();loginStep('mail');message();$('mail').focus();
+};
+$('backLogin').onclick=()=>{
+ Almacen.cancelRecovery();
+ $('loginEmail').value=$('mail').value.trim();loginStep('login');message();$('loginEmail').focus();
+};
 function sendLogin(){
  if(busy||!$('mail').reportValidity())return;
  updateRetry();if($('sendAccess').disabled)return;
@@ -173,7 +202,7 @@ function sendLogin(){
   message('Enviando el correo de acceso…');
   await Almacen.send(email);
   lastRecipient=email.toLowerCase();retryAt=Date.now()+60000;
-  loginStep(true);
+  loginStep('code');
   message('Correo enviado a '+email+'. Usa solo el más reciente.');
  });
 }
@@ -182,14 +211,28 @@ $('mailForm').onsubmit=e=>{e.preventDefault();return sendLogin()};
 $('resend').onclick=sendLogin;
 $('useExisting').onclick=()=>{
  if(!$('mail').reportValidity())return;
- email=$('mail').value.trim();loginStep(true);message();$('code').focus();
+ email=$('mail').value.trim();loginStep('code');message();$('code').focus();
 };
-$('another').onclick=()=>{loginStep(false);message();$('mail').focus()};
+$('another').onclick=()=>{loginStep('mail');message();$('mail').focus()};
 $('codeForm').onsubmit=e=>{
- e.preventDefault();task(async()=>{
+ e.preventDefault();
+ return task(async()=>{
   const value=$('code').value.trim();$('code').value='';
-  message('Comprobando el acceso…');await Almacen.verify(email,value);clearInterval(retryTimer);
-  await loadAlbum(true);showWorkspace();
+  message('Verificando tu correo…');await Almacen.verify(email,value);
+  $('resetEmail').value=email;loginStep('reset');message();
+ });
+};
+$('resetForm').onsubmit=e=>{
+ e.preventDefault();
+ return task(async()=>{
+  if($('newPassword').value!==$('confirmPassword').value){
+   clearCredentials();throw new Error('Las contraseñas no coinciden. Escríbelas de nuevo.');
+  }
+  message('Guardando la contraseña…');
+  const update=Almacen.resetPassword($('newPassword').value);
+  clearCredentials();await update;
+  $('loginEmail').value=email;loginStep('login');
+  message('Contraseña guardada para los siete álbumes. Inicia sesión con ella.');
  });
 };
 $('logout').onclick=()=>task(async()=>{

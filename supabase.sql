@@ -36,9 +36,10 @@ create policy "stojan_owner_self" on public.stojan_editor
 create or replace function public.stojan_is_editor()
 returns boolean language sql stable security invoker set search_path = ''
 as $sql$
-  select exists (
-    select 1 from public.stojan_editor where owner_id = (select auth.uid())
-  );
+  select coalesce((auth.jwt()->'amr') @> '[{"method":"password"}]'::jsonb, false)
+    and exists (
+      select 1 from public.stojan_editor where owner_id = (select auth.uid())
+    );
 $sql$;
 revoke all on function public.stojan_is_editor() from public,anon,authenticated;
 grant execute on function public.stojan_is_editor() to authenticated;

@@ -10,7 +10,9 @@ La [portada de la colección](https://m4rt0-dev.github.io/Stojan_images/) permit
 - [Ruth](https://m4rt0-dev.github.io/Stojan_images/ruth/)
 - [Levy](https://m4rt0-dev.github.io/Stojan_images/levy/)
 
-El mismo correo de edición sirve en todos los libros. Pulsa **Subir fotos**, pide el acceso y copia la dirección de **Sign in** sin abrirla. Pégala en el libro que tenías abierto. También admite el código numérico si te llega uno. Cada enlace sirve una sola vez. No lo compartas.
+Pulsa **Subir fotos**, **Categorías** o **Eliminar** e inicia sesión con el correo y la contraseña de la cuenta editora. La misma cuenta sirve para los siete álbumes. La sesión dura mientras esté abierta la página. Para terminar antes, pulsa **Cerrar sesión**.
+
+Para cambiar la contraseña, cierra sesión y pulsa **Cambiar o recuperar contraseña**. Introduce el correo de edición y pulsa **Enviar correo de acceso**. Si recibes un botón **Sign in**, copia su enlace sin abrirlo y pégalo en el álbum. Si recibes un código, escríbelo en el mismo campo. Pulsa **Verificar correo**, elige una contraseña nueva y escríbela dos veces. Tras guardarla, inicia sesión con ella. El enlace solo sirve una vez y no da acceso directo al editor.
 
 Usa **+ Nueva** para crear categorías y **Categorías → Del libro** para organizar las imágenes existentes. Cada personaje tiene su propia colección en Supabase, ya configurada. Las imágenes y categorías son de lectura pública. Solo la cuenta editora puede modificarlas. Las subidas se guardan en Supabase y no forman parte del ZIP.
 
