@@ -13,10 +13,10 @@
 <link rel="stylesheet" href="../coleccion/menu.css?v=1">
 <script defer src="../config.js?v=2"></script>
 <script defer src="catalogo.js"></script>
-<script defer src="../coleccion/almacen.js?v=7"></script>
+<script defer src="../coleccion/almacen.js?v=8"></script>
 <script defer src="../coleccion/modelo.js?v=4"></script>
 <script defer src="../coleccion/libro.js?v=4"></script>
-<script defer src="../editor.js?v=7"></script>
+<script defer src="../editor.js?v=8"></script>
 <style>
 .universe{background:radial-gradient(ellipse at 42% 34%,#29425266,transparent 65%),radial-gradient(ellipse at 94% 93%,#2037446b,transparent 48%),linear-gradient(115deg,#121f29,#101a27 60%,#0d141e);overflow:hidden}
 #ribbon div{width:100%;height:100%;display:flex;align-items:flex-end;justify-content:center;background:linear-gradient(to bottom,#82642eaa,#fff0 6%),linear-gradient(to right,#976212,#bb8426 5%,#d7a747 11%,#e0b14f 46%,#cca03e 86%,#ad761e 97%,#946724);clip-path:polygon(0 0,100% 0,100% 100%,50% 82%,0 100%);border-radius:2px 2px 0 0}
@@ -330,7 +330,7 @@
    </form>
    <form id="resetForm" method="post" hidden>
     <input id="resetUser" type="text" autocomplete="username" hidden readonly>
-    <p class="login-hint" id="resetHint">Elige una contraseña de al menos 12 caracteres. Será la misma para los siete álbumes.</p>
+    <p class="login-hint" id="resetHint">Elige una contraseña de al menos 12 caracteres. Será la misma para todos los álbumes.</p>
     <label>Nueva contraseña<input type="password" id="newPassword" autocomplete="new-password" aria-describedby="resetHint" required minlength="12" maxlength="72"></label>
     <label>Repite la contraseña<input type="password" id="confirmPassword" autocomplete="new-password" required minlength="12" maxlength="72"></label>
     <button class="action primary" type="submit">Guardar contraseña</button>

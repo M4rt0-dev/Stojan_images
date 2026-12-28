@@ -4,7 +4,7 @@ const Almacen = (()=>{
  const cfg=window.STOJAN_CONFIG;
  const url=cfg?.url?.trim().replace(/\/+$/,'') || '', key=cfg?.key?.trim() || '';
  const slug=collection.book.slug;
- if(!['taira','mabel','dylan','owen','ruth','levy'].includes(slug))throw new Error('Álbum desconocido.');
+ if(!['taira','mabel','dylan','owen','ruth','levy','cedric'].includes(slug))throw new Error('Álbum desconocido.');
  const cloud=!!(url||key||!cfg), bucket=slug+'-fotos';
  const endpoint='/rest/v1/albumes_personajes?personaje=eq.'+slug;
  const ok=/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url)&&/^sb_publishable_[a-zA-Z0-9_-]+$/.test(key);

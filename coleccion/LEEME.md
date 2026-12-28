@@ -1,6 +1,6 @@
 # Álbumes de personajes
 
-La [portada de la colección](https://m4rt0-dev.github.io/Stojan_images/) permite elegir entre los siete libros. El enlace anterior a [Álbumes](https://m4rt0-dev.github.io/Stojan_images/albumes/) también funciona. Pulsa **Personajes** desde cualquier libro para volver al menú. El icono del libro abre la primera página del personaje actual.
+La [portada de la colección](https://m4rt0-dev.github.io/Stojan_images/) permite elegir entre los ocho libros. El enlace anterior a [Álbumes](https://m4rt0-dev.github.io/Stojan_images/albumes/) también funciona. Pulsa **Personajes** desde cualquier libro para volver al menú. El icono del libro abre la primera página del personaje actual.
 
 - [Stojan](https://m4rt0-dev.github.io/Stojan_images/stojan/)
 - [Taira](https://m4rt0-dev.github.io/Stojan_images/taira/)
@@ -9,8 +9,9 @@ La [portada de la colección](https://m4rt0-dev.github.io/Stojan_images/) permit
 - [Owen](https://m4rt0-dev.github.io/Stojan_images/owen/)
 - [Ruth](https://m4rt0-dev.github.io/Stojan_images/ruth/)
 - [Levy](https://m4rt0-dev.github.io/Stojan_images/levy/)
+- [Cedric Holloway](https://m4rt0-dev.github.io/Stojan_images/cedric/)
 
-Pulsa **Subir fotos**, **Categorías** o **Eliminar** e inicia sesión con el nombre de usuario y la contraseña de la cuenta editora. El usuario admite mayúsculas y minúsculas. La misma cuenta sirve para los siete álbumes. La sesión dura mientras esté abierta la página. Para terminar antes, pulsa **Cerrar sesión**.
+Pulsa **Subir fotos**, **Categorías** o **Eliminar** e inicia sesión con el nombre de usuario y la contraseña de la cuenta editora. El usuario admite mayúsculas y minúsculas. La misma cuenta sirve para todos los álbumes. La sesión dura mientras esté abierta la página. Para terminar antes, pulsa **Cerrar sesión**.
 
 Para cambiar la contraseña, cierra sesión y pulsa **Cambiar o recuperar contraseña**. Introduce el correo de edición y pulsa **Enviar correo de acceso**. Si recibes un botón **Sign in**, copia su enlace sin abrirlo y pégalo en el álbum. Si recibes un código, escríbelo en el mismo campo. Pulsa **Verificar correo**, elige una contraseña nueva y escríbela dos veces. Tras guardarla, inicia sesión con ella. El enlace solo sirve una vez y no da acceso directo al editor.
 

@@ -232,7 +232,7 @@ $('resetForm').onsubmit=e=>{
   const update=Almacen.resetPassword($('newPassword').value);
   clearCredentials();await update;
   email=$('mail').value=$('resetUser').value='';loginStep('login');
-  message('Contraseña guardada para los siete álbumes. Inicia sesión con ella.');
+  message('Contraseña guardada para todos los álbumes. Inicia sesión con ella.');
  });
 };
 $('logout').onclick=()=>task(async()=>{
