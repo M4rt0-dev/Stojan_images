@@ -1,6 +1,6 @@
 # Stojan Vhallar · Álbum ilustrado
 
-El libro incluye 182 ilustraciones. Se publica sin instalar dependencias ni compilar código. Los botones **Subir fotos** y **Categorías** están en la parte superior. En pantallas pequeñas, busca el icono de carpeta con un signo **+**.
+El catálogo base incluye 187 ilustraciones. Se publica sin instalar dependencias ni compilar código. Los botones **Subir fotos** y **Categorías** están en la parte superior. En pantallas pequeñas, busca el icono de carpeta con un signo **+**.
 
 ## Acceso al libro publicado
 
